@@ -5,6 +5,18 @@ const CATS = window.CATEGORIES;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
+
+/* embed mode: inside an iframe on another website (or ?embed), outside the Claude artifact */
+const params = new URLSearchParams(location.search);
+const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const EMBED = !(window.claude && window.claude.use) && (params.has('embed') || inFrame);
+if (EMBED) {
+  document.body.classList.add('embed');
+  const full = new URL(location.href); full.searchParams.delete('embed'); full.searchParams.delete('song');
+  const nav = $('.top .nav');
+  if (nav) { const a = document.createElement('a'); a.className = 'full'; a.href = full.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Full app ↗'; nav.appendChild(a); }
+}
+if (params.get('song') && !location.hash) history.replaceState(null, '', '#song-' + params.get('song').replace(/[^A-Za-z0-9_\-.:~@+]/g, ''));
 const catLabel = id => (CATS.find(c => c.id === id) || { label: 'Other' }).label;
 const fmtTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const slug = s => (String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'song') ;
@@ -59,8 +71,16 @@ async function deleteSong(id) {
   delete userSongs[id]; saveLocal();
   if (db && !readOnly) { try { await db.collection('songs').doc(id).delete(); } catch { toast('Removed on this device only'); } }
 }
+/* website library: a site that hosts Sur can publish its own songs in library.json (or window.SUR_LIBRARY) */
+let siteSongs = {};
+function setSiteSongs(list) {
+  const next = {};
+  for (const v of (Array.isArray(list) ? list : (list && list.songs) || []).slice(0, 2000)) if (v && v.title) { const c = clean(v, true); next[c.id] = { ...c, source: 'site', addedBy: null, updatedBy: null }; }
+  siteSongs = next;
+}
 function allSongs() {
   const map = new Map(window.SEED_SONGS.map(s => [s.id, { ...s, source: 'seed' }]));
+  for (const s of Object.values(siteSongs)) map.set(s.id, s);
   for (const s of Object.values(userSongs)) map.set(s.id, { ...s, override: map.has(s.id) });
   return [...map.values()];
 }
@@ -138,6 +158,15 @@ function knownChords() {
   for (const c of Object.values(window.COURSES)) for (const l of c.lessons) if (profile.lessons[l.id]) l.chords.forEach(ch => k.add(baseChord(ch)));
   for (const [c, secs] of Object.entries(profile.drill)) if (secs >= 60) k.add(baseChord(c));
   return k;
+}
+
+if (!(window.claude && window.claude.use)) {
+  if (window.SUR_LIBRARY) setSiteSongs(window.SUR_LIBRARY);
+  else if (location.protocol.startsWith('http') && !window.SUR_SINGLE_FILE) fetch('library.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return; setSiteSongs(j);
+    if (Object.keys(siteSongs).length && !editing && !location.hash.startsWith('#song-')) route();
+    else if (location.hash.startsWith('#song-') && siteSongs[location.hash.slice(6)]) route();
+  }).catch(() => {});
 }
 
 (async () => {
@@ -461,7 +490,7 @@ function viewLibrary() {
 /* install: Claude desktop app (artifact), or browser "Add to home screen" (hosted copy) */
 let deferredPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; const b = $('#inst'); if (b) b.hidden = false; });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.SUR_SINGLE_FILE) navigator.serviceWorker.register('sw.js').catch(() => {});
 async function setupInstall() {
   const b = $('#inst'); if (!b) return;
   if (deferredPrompt) b.hidden = false;

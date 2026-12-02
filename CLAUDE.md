@@ -7,7 +7,7 @@ unless there is a strong reason; it must keep working when opened straight from 
 ## Run
 - `python3 -m http.server 8000` (or `npx serve .`), then open http://localhost:8000
 - Opening `index.html` directly also works (no offline cache or install prompt then).
-- Tests: `node tests/check.js` (no deps) and `node tests/smoke.js` (Playwright).
+- Tests: `node tests/check.js` (no deps), `node tests/smoke.js` and `node tests/standalone.js` (Playwright).
 - Capo songs: chordpro holds capo shapes, `key` is the sounding key.
 
 ## Layout
@@ -17,6 +17,10 @@ unless there is a strong reason; it must keep working when opened straight from 
 - `js/app.js`: all views (library, song, learn, editor), store, profile, recommendations, router
 - `sw.js` + `manifest.webmanifest` + `icon.svg`: installable app and offline cache.
   Bump `CACHE` in `sw.js` whenever shipped files change.
+- Website: `embed.js` (iframe widget; app sees `?embed` or being framed and goes compact),
+  `library.json` (site songs, source `'site'`, untrusted like db data), `tools/build-standalone.js`
+  (optional one-file `dist/sur.html`, not committed), `.github/workflows/pages.yml` (GitHub Pages).
+  The source app itself still has no build step.
 
 ## Rules
 - **Lyrics copyright:** only traditional or public-domain songs get full lyrics (`status: "full"`).

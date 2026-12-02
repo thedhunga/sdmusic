@@ -1,0 +1,6 @@
+{
+  "app": "sur",
+  "version": 1,
+  "about": "Songs this website adds to the Sur songbook for every visitor. Same format as the app's Back up songs file: paste that file's songs list here.",
+  "songs": []
+}
