@@ -204,3 +204,12 @@ details.lesson.done .ltitle{color:var(--mute)}
 details.lesson ul{margin:6px 0;padding-left:22px}
 details.lesson .songs{margin:10px 0 4px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* embed mode: the app inside an iframe on another website */
+body.embed .top .wrap{min-height:50px}
+body.embed .brand small,body.embed #inst{display:none!important}
+body.embed .nav a.full{font-size:14px;color:var(--mute);font-weight:600}
+body.embed .tools{margin-bottom:40px}
+.nav a.full{display:none}
+body.embed .nav a.full{display:inline-flex}
+@media(max-width:600px){body.embed .nav a.full{padding:8px 8px;font-size:13px}}
